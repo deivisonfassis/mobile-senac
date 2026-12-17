@@ -1,0 +1,234 @@
+import React, { useState } from "react";
+import {
+  SafeAreaView,
+  View,
+  Text,
+  TextInput,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+} from "react-native";
+
+const DADOS_INICIAL = [
+  { id: "1", titulo: "Revisar API de Login", categoria: "Back-End" },
+  { id: "2", titulo: "Criar Tela de Produtos", categoria: "Mobile" },
+  { id: "3", titulo: "Modelar Banco SQLite", categoria: "Banco" },
+];
+
+export default function App() {
+  const [items, setItems] = useState(DADOS_INICIAL);
+  const [busca, setBusca] = useState("");
+  const [ordemAsc, setOrdemAsc] = useState(true);
+  const [tela, setTela] = useState("lista");
+  const [novoTitulo, setNovoTitulo] = useState("");
+  const [novaCategoria, setNovaCategoria] = useState("");
+
+  // Filtrar e ordenar itens
+  const itensVisiveis = [...items]
+    .filter((item) =>
+      item.titulo.toLowerCase().includes(busca.trim().toLowerCase()),
+    )
+    .sort((a, b) =>
+      ordemAsc
+        ? a.titulo.localeCompare(b.titulo)
+        : b.titulo.localeCompare(a.titulo),
+    );
+
+  // Adicionar item
+  const adicionarItem = () => {
+    if (!novoTitulo.trim() || !novaCategoria.trim()) {
+      Alert.alert("Atenção", "Preencha título e categoria.");
+      return;
+    }
+
+    const novo = {
+      id: String(Date.now()),
+      titulo: novoTitulo.trim(),
+      categoria: novaCategoria.trim(),
+    };
+
+    setItems((anteriores) => [novo, ...anteriores]);
+
+    setNovoTitulo("");
+    setNovaCategoria("");
+    setTela("lista");
+  };
+
+  // Tela de cadastro
+  if (tela === "cadastro") {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
+          <Text style={styles.titulo}>Novo Item</Text>
+
+          <TextInput
+            style={styles.input}
+            placeholder="Título da tarefa/item"
+            placeholderTextColor="#64748b"
+            value={novoTitulo}
+            onChangeText={setNovoTitulo}
+          />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Categoria (ex: Mobile)"
+            placeholderTextColor="#64748b"
+            value={novaCategoria}
+            onChangeText={setNovaCategoria}
+          />
+
+          <TouchableOpacity style={styles.btnPrimario} onPress={adicionarItem}>
+            <Text style={styles.btnTexto}>Salvar Item</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.btnSecundario}
+            onPress={() => setTela("lista")}
+          >
+            <Text style={styles.btnTexto}>Voltar</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Tela principal
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.titulo}>Lista Dinâmica</Text>
+
+          <TouchableOpacity
+            style={styles.btnNovo}
+            onPress={() => setTela("cadastro")}
+          >
+            <Text style={styles.btnTexto}>+ Novo</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.row}>
+          <TextInput
+            style={[styles.input, { flex: 1, marginBottom: 0 }]}
+            placeholder="Buscar..."
+            placeholderTextColor="#64748b"
+            value={busca}
+            onChangeText={setBusca}
+          />
+
+          <TouchableOpacity
+            style={styles.btnOrdenar}
+            onPress={() => setOrdemAsc(!ordemAsc)}
+          >
+            <Text style={styles.btnTexto}>{ordemAsc ? "A-Z" : "Z-A"}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <FlatList
+          data={itensVisiveis}
+          keyExtractor={(item) => item.id}
+          style={{ marginTop: 12 }}
+          ListEmptyComponent={
+            <Text style={styles.vazio}>Nenhum item encontrado.</Text>
+          }
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <Text style={styles.cardTitulo}>{item.titulo}</Text>
+
+              <Text style={styles.cardSub}>{item.categoria}</Text>
+            </View>
+          )}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0f172a",
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginVertical: 14,
+  },
+  row: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+  },
+  titulo: {
+    color: "#f8fafc",
+    fontSize: 22,
+    fontWeight: "bold",
+  },
+  input: {
+    backgroundColor: "#1e293b",
+    color: "#f8fafc",
+    borderRadius: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#334155",
+    marginBottom: 12,
+  },
+  btnNovo: {
+    backgroundColor: "#0284c7",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  btnOrdenar: {
+    backgroundColor: "#7c3aed",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  btnPrimario: {
+    backgroundColor: "#16a34a",
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  btnSecundario: {
+    backgroundColor: "#334155",
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  btnTexto: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  card: {
+    backgroundColor: "#1e293b",
+    padding: 14,
+    borderRadius: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#334155",
+  },
+  cardTitulo: {
+    color: "#f8fafc",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  cardSub: {
+    color: "#38bdf8",
+    fontSize: 13,
+    marginTop: 4,
+  },
+  vazio: {
+    color: "#f8fafc",
+    textAlign: "center",
+    marginTop: 30,
+  },
+});
