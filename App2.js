@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   SafeAreaView,
   View,
@@ -9,20 +10,23 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
-
-const DADOS_INICIAL = [
-  { id: "1", titulo: "Revisar API de Login", categoria: "Back-End" },
-  { id: "2", titulo: "Criar Tela de Produtos", categoria: "Mobile" },
-  { id: "3", titulo: "Modelar Banco SQLite", categoria: "Banco" },
-];
+import {
+  listarItems,
+  inserirItem,
+  alternarConcluido,
+  removerItem,
+} from "./Database";
+import { buscarItenAPI } from "./api";
 
 export default function App() {
-  const [items, setItems] = useState(DADOS_INICIAL);
+  const [items, setItems] = useState([]);
   const [busca, setBusca] = useState("");
   const [ordemAsc, setOrdemAsc] = useState(true);
-  const [tela, setTela] = useState("lista");
+  const [tela, setTela] = useState("login");
   const [novoTitulo, setNovoTitulo] = useState("");
   const [novaCategoria, setNovaCategoria] = useState("");
+  const [carregando, setCarregando] = useState("");
+  const [erroRede, setRede] = useState("");
 
   // Filtrar e ordenar itens
   const itensVisiveis = [...items]
@@ -36,7 +40,7 @@ export default function App() {
     );
 
   // Adicionar item
-  const adicionarItem = () => {
+  const adicionarItem = async () => {
     if (!novoTitulo.trim() || !novaCategoria.trim()) {
       Alert.alert("Atenção", "Preencha título e categoria.");
       return;
@@ -48,17 +52,38 @@ export default function App() {
       categoria: novaCategoria.trim(),
     };
 
-    setItems((anteriores) => [novo, ...anteriores]);
+    await inserirItem(novoTitulo, novaCategoria);
 
     setNovoTitulo("");
     setNovaCategoria("");
+
     setTela("lista");
   };
+
+  const carregarDoBanco = async () => {
+    try {
+      const dados = await listarItems();
+      setItems(dados);
+    } catch (erro) {
+      console.error("Error ao carregar SQLite: ", erro);
+      Alert.alert("Erro", "Não foi possivel ler os dados salvos.");
+    }
+  };
+
+  const exportarBackup = () => {
+    const jsonFormatado = JSON.stringify(itens, null, 2);
+    console.log("BACKUP JSON:\n", jsonFormatado);
+    Alert.alert("Backup Gerado", `${items.length} registro(s) exportados.`);
+  };
+
+  useEffect(() => {
+    carregarDoBanco();
+  }, []);
 
   // Tela de cadastro
   if (tela === "cadastro") {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaProvider style={styles.container}>
         <View style={styles.content}>
           <Text style={styles.titulo}>Novo Item</Text>
 
@@ -89,13 +114,13 @@ export default function App() {
             <Text style={styles.btnTexto}>Voltar</Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </SafeAreaProvider>
     );
   }
 
   // Tela principal
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaProvider style={styles.container}>
       <View style={styles.content}>
         <View style={styles.header}>
           <Text style={styles.titulo}>Lista Dinâmica</Text>
@@ -140,8 +165,20 @@ export default function App() {
             </View>
           )}
         />
+        <View style={styles.syncRow}>
+          <TouchableOpacity
+            style={styles.btnSecundario}
+            onPress={() => buscarItenAPI()}
+          >
+            {carregando ? (
+              <ActivityIndicator size="large" />
+            ) : (
+              <Text style={styles.btnTexto}>Sincronizar API</Text>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
-    </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
@@ -230,5 +267,9 @@ const styles = StyleSheet.create({
     color: "#f8fafc",
     textAlign: "center",
     marginTop: 30,
+  },
+  syncRow: {
+    alignItems: "flex-end",
+    margin: "10",
   },
 });
